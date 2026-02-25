@@ -1,0 +1,67 @@
+/* Classic Mac OS System 1 (1984) Theme Styles */
+/* Strictly 1-bit: pure black (#000) and pure white (#FFF) */
+
+/* ===== Desktop Pattern ===== */
+/* Classic Mac OS System 1 default desktop pattern - dithered checkerboard */
+.mac-desktop {
+  background-color: #fff;
+  background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEElEQVQIW2NkYPj/n4EBABJkAgV29VKdAAAAAElFTkSuQmCC");
+  background-repeat: repeat;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  min-height: 100vh;
+  position: relative;
+}
+
+/* ===== Custom Cursor ===== */
+/* Classic Mac angled arrow cursor */
+.mac-cursor,
+.mac-desktop {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='22' viewBox='0 0 16 22'%3E%3Cpath d='M0 0 L0 17 L4 13 L7 20 L10 19 L7 12 L12 12 Z' fill='black' stroke='white' stroke-width='1'/%3E%3C/svg%3E") 0 0, auto;
+}
+
+/* ===== Title Bar Pattern ===== */
+/* Horizontal line pattern for window title bars */
+.mac-titlebar-pattern {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    #000 0px,
+    #000 1px,
+    #fff 1px,
+    #fff 3px
+  );
+}
+
+/* ===== Scrollbar Track Pattern ===== */
+.mac-scrollbar-track {
+  background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEElEQVQIW2NkYPj/n4EBABJkAgV29VKdAAAAAElFTkSuQmCC");
+  background-repeat: repeat;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* ===== Resize Handle Pattern ===== */
+.mac-resize-handle {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cline x1='2' y1='14' x2='14' y2='2' stroke='black' stroke-width='1'/%3E%3Cline x1='6' y1='14' x2='14' y2='6' stroke='black' stroke-width='1'/%3E%3Cline x1='10' y1='14' x2='14' y2='10' stroke='black' stroke-width='1'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: bottom right;
+}
+
+/* ===== Menu Highlight ===== */
+.mac-menu-item:hover,
+.mac-menu-item-active {
+  background-color: #000;
+  color: #fff;
+}
+
+/* ===== Icon Selection ===== */
+.mac-icon-selected {
+  filter: invert(1);
+}
+
+/* ===== Global Pixel-Perfect Rendering ===== */
+.mac-pixel-perfect {
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: unset;
+  text-rendering: optimizeSpeed;
+}
