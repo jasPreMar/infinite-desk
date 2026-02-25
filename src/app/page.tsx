@@ -584,6 +584,118 @@ export default function Home() {
     document.addEventListener("mouseup", handleMouseUp);
   };
 
+  const handleIconTouchStart = (e: React.TouchEvent, iconId: string) => {
+    if (e.touches.length !== 1) return;
+    e.stopPropagation();
+    setContextMenu(null);
+    deactivateAllWindows();
+
+    // Selection logic (no shift key on touch)
+    let currentSelected = selectedIcons;
+    if (!selectedIcons.has(iconId)) {
+      const next = new Set([iconId]);
+      setSelectedIcons(next);
+      currentSelected = next;
+    }
+
+    // Start drag tracking
+    const dragged = currentSelected.has(iconId) ? currentSelected : new Set([iconId]);
+    const startPositions = new Map<string, { x: number; y: number }>();
+    icons.forEach((i) => {
+      if (dragged.has(i.id)) {
+        startPositions.set(i.id, { x: i.x, y: i.y });
+      }
+    });
+
+    const touch = e.touches[0];
+    dragState.current = {
+      active: true,
+      iconId,
+      startMouseX: touch.clientX,
+      startMouseY: touch.clientY,
+      startPositions,
+      moved: false,
+    };
+
+    const handleTouchMove = (te: TouchEvent) => {
+      if (!dragState.current || te.touches.length !== 1) return;
+      te.preventDefault();
+      const touch = te.touches[0];
+      const dx = touch.clientX - dragState.current.startMouseX;
+      const dy = touch.clientY - dragState.current.startMouseY;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+        dragState.current.moved = true;
+      }
+      if (!dragState.current.moved) return;
+
+      setIcons((prev) =>
+        prev.map((icon) => {
+          const start = dragState.current?.startPositions.get(icon.id);
+          if (!start) return icon;
+          return { ...icon, x: start.x + dx, y: start.y + dy };
+        })
+      );
+    };
+
+    const handleTouchEnd = (te: TouchEvent) => {
+      document.removeEventListener("touchmove", handleTouchMove);
+      document.removeEventListener("touchend", handleTouchEnd);
+      document.removeEventListener("touchcancel", handleTouchEnd);
+
+      if (dragState.current?.moved) {
+        // Use last known touch position for snap
+        const lastTouch = te.changedTouches?.[0];
+        const endX = lastTouch ? lastTouch.clientX : dragState.current.startMouseX;
+        const endY = lastTouch ? lastTouch.clientY : dragState.current.startMouseY;
+
+        setIcons((prev) => {
+          const trashIcon = prev.find((i) => i.id === "trash");
+          let result = prev.map((icon) => {
+            const start = dragState.current?.startPositions.get(icon.id);
+            if (!start) return icon;
+            const dx = endX - dragState.current!.startMouseX;
+            const dy = endY - dragState.current!.startMouseY;
+            const snapped = snapToGrid(start.x + dx, start.y + dy);
+            return { ...icon, x: snapped.x, y: snapped.y };
+          });
+
+          // Check if any dragged icon overlaps the trash
+          if (trashIcon) {
+            const draggedIds = Array.from(dragState.current!.startPositions.keys());
+            const nonTrashDragged = draggedIds.filter((id) => id !== "trash");
+            const currentTrash = result.find((i) => i.id === "trash")!;
+            const droppedOnTrash = nonTrashDragged.some((id) => {
+              const icon = result.find((i) => i.id === id);
+              if (!icon) return false;
+              return (
+                Math.abs(icon.x - currentTrash.x) < 80 &&
+                Math.abs(icon.y - currentTrash.y) < 80
+              );
+            });
+
+            if (droppedOnTrash && nonTrashDragged.length > 0) {
+              result = result.filter((i) => !nonTrashDragged.includes(i.id));
+              result = result.map((i) =>
+                i.id === "trash" ? { ...i, type: "trash-full" as IconType } : i
+              );
+              setSelectedIcons(new Set());
+            }
+          }
+          return result;
+        });
+      } else {
+        // It was a tap, not a drag — select the icon
+        setSelectedIcons(new Set([dragState.current!.iconId]));
+      }
+
+      dragState.current = null;
+    };
+
+    document.addEventListener("touchmove", handleTouchMove, { passive: false });
+    document.addEventListener("touchend", handleTouchEnd);
+    document.addEventListener("touchcancel", handleTouchEnd);
+  };
+
   const handleIconDoubleClick = (iconId: string) => {
     const icon = icons.find((i) => i.id === iconId);
     if (icon) openWindowForIcon(icon);
@@ -679,8 +791,10 @@ export default function Home() {
               position: "absolute",
               left: icon.x,
               top: icon.y,
+              touchAction: "none",
             }}
             onMouseDown={(e) => handleIconMouseDown(e, icon.id)}
+            onTouchStart={(e) => handleIconTouchStart(e, icon.id)}
             onDoubleClick={() => handleIconDoubleClick(icon.id)}
             onContextMenu={(e) => handleIconContextMenu(e, icon.id)}
           >

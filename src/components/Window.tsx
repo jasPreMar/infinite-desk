@@ -72,6 +72,43 @@ function Window({
     [x, y, onFocus, onMove, canvasOffsetRef]
   );
 
+  const handleTitleBarTouchStart = useCallback(
+    (e: React.TouchEvent) => {
+      if ((e.target as HTMLElement).closest('[data-close-box]')) return;
+      e.stopPropagation();
+      onFocus?.();
+      setIsDragging(true);
+
+      const touch = e.touches[0];
+      const canvasOffset = canvasOffsetRef?.current ?? { x: 0, y: 0 };
+      dragOffset.current = {
+        x: touch.clientX - canvasOffset.x - x,
+        y: touch.clientY - canvasOffset.y - y,
+      };
+
+      const handleTouchMove = (e: TouchEvent) => {
+        e.preventDefault();
+        const touch = e.touches[0];
+        const co = canvasOffsetRef?.current ?? { x: 0, y: 0 };
+        const newX = touch.clientX - co.x - dragOffset.current.x;
+        const newY = touch.clientY - co.y - dragOffset.current.y;
+        onMove?.(newX, newY);
+      };
+
+      const handleTouchEnd = () => {
+        setIsDragging(false);
+        document.removeEventListener('touchmove', handleTouchMove);
+        document.removeEventListener('touchend', handleTouchEnd);
+        document.removeEventListener('touchcancel', handleTouchEnd);
+      };
+
+      document.addEventListener('touchmove', handleTouchMove, { passive: false });
+      document.addEventListener('touchend', handleTouchEnd);
+      document.addEventListener('touchcancel', handleTouchEnd);
+    },
+    [x, y, onFocus, onMove, canvasOffsetRef]
+  );
+
   const handleResizeMouseDown = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
@@ -96,6 +133,39 @@ function Window({
 
       document.addEventListener('mousemove', handleMouseMove);
       document.addEventListener('mouseup', handleMouseUp);
+    },
+    [width, height, onFocus, onResize]
+  );
+
+  const handleResizeTouchStart = useCallback(
+    (e: React.TouchEvent) => {
+      e.stopPropagation();
+      onFocus?.();
+      setIsResizing(true);
+      const touch = e.touches[0];
+      const startX = touch.clientX;
+      const startY = touch.clientY;
+      const startWidth = width;
+      const startHeight = height;
+
+      const handleTouchMove = (e: TouchEvent) => {
+        e.preventDefault();
+        const touch = e.touches[0];
+        const newWidth = Math.max(200, startWidth + (touch.clientX - startX));
+        const newHeight = Math.max(100, startHeight + (touch.clientY - startY));
+        onResize?.(newWidth, newHeight);
+      };
+
+      const handleTouchEnd = () => {
+        setIsResizing(false);
+        document.removeEventListener('touchmove', handleTouchMove);
+        document.removeEventListener('touchend', handleTouchEnd);
+        document.removeEventListener('touchcancel', handleTouchEnd);
+      };
+
+      document.addEventListener('touchmove', handleTouchMove, { passive: false });
+      document.addEventListener('touchend', handleTouchEnd);
+      document.addEventListener('touchcancel', handleTouchEnd);
     },
     [width, height, onFocus, onResize]
   );
@@ -153,6 +223,7 @@ function Window({
       {/* Title Bar */}
       <div
         onMouseDown={handleTitleBarMouseDown}
+        onTouchStart={handleTitleBarTouchStart}
         style={{
           height: TITLE_BAR_HEIGHT,
           minHeight: TITLE_BAR_HEIGHT,
@@ -162,6 +233,7 @@ function Window({
           cursor: isDragging ? 'grabbing' : 'grab',
           position: 'relative',
           overflow: 'hidden',
+          touchAction: 'none',
         }}
       >
         {/* Horizontal line pattern background — only for active window */}
@@ -387,6 +459,7 @@ function Window({
           {/* Resize Handle */}
           <div
             onMouseDown={handleResizeMouseDown}
+            onTouchStart={handleResizeTouchStart}
             style={{
               width: SCROLLBAR_SIZE,
               height: SCROLLBAR_SIZE,
@@ -394,6 +467,7 @@ function Window({
               cursor: 'nwse-resize',
               position: 'relative',
               backgroundColor: '#fff',
+              touchAction: 'none',
             }}
           >
             {/* Diagonal lines for resize grip */}
