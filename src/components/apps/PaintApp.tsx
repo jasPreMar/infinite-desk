@@ -52,24 +52,6 @@ const PATTERNS: boolean[][] = [
   }),
 ];
 
-function createPatternCanvas(pattern: boolean[]): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = 8;
-  c.height = 8;
-  const ctx = c.getContext('2d')!;
-  const imageData = ctx.createImageData(8, 8);
-  for (let i = 0; i < 64; i++) {
-    const idx = i * 4;
-    const val = pattern[i] ? 0 : 255;
-    imageData.data[idx] = val;
-    imageData.data[idx + 1] = val;
-    imageData.data[idx + 2] = val;
-    imageData.data[idx + 3] = 255;
-  }
-  ctx.putImageData(imageData, 0, 0);
-  return c;
-}
-
 function floodFill(
   imageData: ImageData,
   startX: number,
@@ -207,8 +189,6 @@ export default function PaintApp() {
     w: number;
     h: number;
   } | null>(null);
-  const [canvasReady, setCanvasReady] = useState(false);
-
   // Initialize canvas to white
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -217,7 +197,6 @@ export default function PaintApp() {
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = false;
-    setCanvasReady(true);
   }, []);
 
   const getCanvasCoords = useCallback((e: React.MouseEvent) => {
